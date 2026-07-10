@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Minimalist CEFR English Vocabulary Flashcard App using Oxford 3000 words. A clean, offline-capable study platform.">
+    <title>CEFR English Vocabulary Flashcards</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="app-header">
+        <h1>CEFR Vocabulary Flashcards</h1>
+    </header>
+
+    <main class="app-main">
+        <!-- Level Filters -->
+        <nav class="level-filters" aria-label="CEFR Level Filter Selection">
+            <button class="filter-btn active" id="btn-all" data-level="ALL">ALL</button>
+            <button class="filter-btn" id="btn-a1" data-level="A1">A1</button>
+            <button class="filter-btn" id="btn-a2" data-level="A2">A2</button>
+            <button class="filter-btn" id="btn-b1" data-level="B1">B1</button>
+            <button class="filter-btn" id="btn-b2" data-level="B2">B2</button>
+            <button class="filter-btn" id="btn-c1" data-level="C1">C1</button>
+            <button class="filter-btn" id="btn-c2" data-level="C2">C2</button>
+        </nav>
+
+        <!-- Flashcard Play Area -->
+        <div class="flashcard-container">
+            <button class="nav-btn prev-btn" id="prev-card" aria-label="Previous card">&larr;</button>
+            
+            <div class="flashcard" id="vocabulary-card" tabindex="0" role="button" aria-pressed="false" aria-label="Flashcard. Click or press space to flip.">
+                <div class="card-inner">
+                    <!-- Front of the card (word only) -->
+                    <div class="card-front">
+                        <div class="card-meta">
+                            <span class="card-level-badge" id="front-level">-</span>
+                        </div>
+                        <div class="card-word-wrapper">
+                            <h2 class="card-word" id="front-word">Loading...</h2>
+                        </div>
+                        <div class="card-hint">Click to flip</div>
+                    </div>
+                    <!-- Back of the card (definition, examples, details) -->
+                    <div class="card-back">
+                        <div class="card-meta">
+                            <span class="card-level-badge" id="back-level">-</span>
+                            <button id="translate-btn" class="translate-btn" aria-label="Translate definition to Indonesian">EN | ID</button>
+                            <span class="card-pos" id="back-pos">-</span>
+                        </div>
+                        <div class="card-details-wrapper">
+                            <div class="card-definition" id="back-definition">Loading definition...</div>
+                            <div class="card-example" id="back-example">Loading example...</div>
+                        </div>
+                        <div class="card-hint">Click to flip back</div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="nav-btn next-btn" id="next-card" aria-label="Next card">&rarr;</button>
+        </div>
+
+        <!-- Controls & Information -->
+        <section class="controls-info">
+            <div class="card-counter" id="card-counter">0 / 0</div>
+            <div class="keyboard-instructions">
+                <span>Use keyboard: <strong>Left Arrow</strong> (Prev) | <strong>Right Arrow</strong> (Next) | <strong>Space / Enter</strong> (Flip)</span>
+            </div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
