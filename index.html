@@ -34,6 +34,7 @@
                     <div class="card-front">
                         <div class="card-meta">
                             <span class="card-level-badge" id="front-level">-</span>
+                            <button id="refresh-front-btn" class="refresh-btn" aria-label="Refresh word details">↻</button>
                         </div>
                         <div class="card-word-wrapper">
                             <h2 class="card-word" id="front-word">Loading...</h2>
@@ -44,7 +45,10 @@
                     <div class="card-back">
                         <div class="card-meta">
                             <span class="card-level-badge" id="back-level">-</span>
-                            <button id="translate-btn" class="translate-btn" aria-label="Translate definition to Indonesian">EN | ID</button>
+                            <div class="card-meta-actions">
+                                <button id="translate-btn" class="translate-btn" aria-label="Translate definition to Indonesian">EN | ID</button>
+                                <button id="refresh-back-btn" class="refresh-btn" aria-label="Refresh details">↻</button>
+                            </div>
                             <span class="card-pos" id="back-pos">-</span>
                         </div>
                         <div class="card-details-wrapper">
@@ -68,6 +72,7 @@
         </section>
     </main>
 
+    <script src="data/vocabulary.js"></script>
     <script src="app.js"></script>
 </body>
 </html>

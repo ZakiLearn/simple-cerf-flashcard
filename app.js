@@ -18,14 +18,16 @@ const nextBtn = document.getElementById('next-card');
 const filterBtns = document.querySelectorAll('.filter-btn');
 const cardCounter = document.getElementById('card-counter');
 const translateBtn = document.getElementById('translate-btn');
+const refreshFrontBtn = document.getElementById('refresh-front-btn');
+const refreshBackBtn = document.getElementById('refresh-back-btn');
 
 // Fetch and load vocabulary
-async function init() {
+function init() {
     try {
-        const response = await fetch('data/vocabulary.json');
-        if (!response.ok) throw new Error('Failed to load vocabulary data');
-        masterVocabulary = await response.json();
-        
+        if (typeof VOCABULARY_DATA === 'undefined') {
+            throw new Error('VOCABULARY_DATA is not defined. Please run the build script.');
+        }
+        masterVocabulary = VOCABULARY_DATA;
         setupEventListeners();
         setFilter('ALL');
     } catch (error) {
@@ -117,113 +119,6 @@ function blankTargetWord(word, text) {
     return blanked;
 }
 
-// Fetch definition and example dynamically (using LocalStorage Cache + public API)
-async function fetchCardDetails(word, pos) {
-    const cacheKey = `vocab_cache_${word.toLowerCase()}_${pos.toLowerCase()}`;
-    const cachedData = localStorage.getItem(cacheKey);
-
-    if (cachedData) {
-        return JSON.parse(cachedData);
-    }
-
-    // Show loading state on details
-    backDefinition.textContent = "Loading definition...";
-    backExample.textContent = "Loading example...";
-
-    try {
-        const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
-        if (!response.ok) throw new Error('Word not found');
-
-        const data = await response.json();
-        
-        let definition = 'No definition found.';
-        let example = 'No example sentence available.';
-        let found = false;
-
-        // Traverse API definitions to match part of speech and get an example
-        const targetPos = getPosFull(pos).toLowerCase();
-
-        for (const entry of data) {
-            for (const meaning of entry.meanings) {
-                const meaningPos = meaning.partOfSpeech.toLowerCase();
-                
-                // Try matching parts of speech, or accept first if no strict match
-                if (meaningPos === targetPos || meaningPos.includes(targetPos) || targetPos.includes(meaningPos) || !found) {
-                    for (const defObj of meaning.definitions) {
-                        definition = defObj.definition;
-                        if (defObj.example) {
-                            example = defObj.example;
-                            found = true;
-                            break;
-                        }
-                    }
-                    if (found) break;
-                }
-            }
-            if (found) break;
-        }
-
-        // Fallback search: if no example was found with POS match, just grab any first example
-        if (!found && data[0]) {
-            for (const meaning of data[0].meanings) {
-                for (const defObj of meaning.definitions) {
-                    if (defObj.example) {
-                        example = defObj.example;
-                        found = true;
-                        break;
-                    }
-                }
-                if (found) break;
-            }
-        }
-
-        const result = {
-            definition: definition,
-            example: example ? `Example: ${blankTargetWord(word, example)}` : 'No example sentence available.'
-        };
-
-        // Save to LocalStorage Cache
-        localStorage.setItem(cacheKey, JSON.stringify(result));
-        return result;
-
-    } catch (error) {
-        console.warn(`Could not load details for "${word}":`, error);
-        
-        // Return offline fallback representation
-        return {
-            definition: `(${getPosFull(pos)}) Definition not loaded. Connect to the internet to fetch details.`,
-            example: `Example sentence is unavailable offline.`
-        };
-    }
-}
-
-// Update card elements with current data
-async function updateCardDisplay() {
-    if (activeVocabulary.length === 0) {
-        frontWord.textContent = "No words";
-        frontLevel.textContent = "-";
-        cardCounter.textContent = "0 / 0";
-        return;
-    }
-
-    const currentItem = activeVocabulary[currentIndex];
-    
-    // Front card update
-    frontWord.textContent = currentItem.word;
-    frontLevel.textContent = currentItem.level;
-
-    // Back card update
-    backLevel.textContent = currentItem.level;
-    backPos.textContent = `(${getPosFull(currentItem.pos)})`;
-
-    cardCounter.textContent = `${currentIndex + 1} / ${activeVocabulary.length}`;
-
-    // If already flipped, load the details immediately
-    if (isFlipped) {
-        loadDetails(currentItem);
-    }
-}
-
 // Translate English text to Indonesian using public Google Translate client API
 async function translateToIndonesian(text, word, pos) {
     const cacheKey = `vocab_trans_${word.toLowerCase()}_${pos.toLowerCase()}`;
@@ -246,13 +141,76 @@ async function translateToIndonesian(text, word, pos) {
     }
 }
 
+// Fetch definition and example dynamically if missing from local database
+async function getOrFetchDetails(item) {
+    // If the item already has a pre-compiled definition from build time, use it!
+    if (item.definition && !item.definition.includes("Definition lookup failed") && !item.definition.includes("Definition not found")) {
+        return {
+            definition: item.definition,
+            example: item.example
+        };
+    }
+    
+    // Check local storage cache next
+    const cacheKey = `vocab_cache_${item.word.toLowerCase()}_${item.pos.toLowerCase()}`;
+    const cachedData = localStorage.getItem(cacheKey);
+    if (cachedData) {
+        return JSON.parse(cachedData);
+    }
+    
+    // Otherwise, fetch it dynamically from public API
+    try {
+        const queryWord = item.word.replace(/\(.*?\)/g, '').split(',')[0].replace(/\b(?:v|n|adj|adv|prep|conj|det|pron|auxiliary)\b/g, '').trim();
+        const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(queryWord)}`);
+        if (!response.ok) throw new Error('Word not found');
+        const data = await response.json();
+        
+        let definition = 'No definition found.';
+        let example = 'No example sentence available.';
+        let found = false;
+        const targetPos = getPosFull(item.pos).toLowerCase();
+        
+        for (const entry of data) {
+            for (const meaning of entry.meanings) {
+                const meaningPos = meaning.partOfSpeech.toLowerCase();
+                if (meaningPos === targetPos || meaningPos.includes(targetPos) || !found) {
+                    for (const defObj of meaning.definitions) {
+                        definition = defObj.definition;
+                        if (defObj.example) {
+                            example = defObj.example;
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (found) break;
+                }
+            }
+            if (found) break;
+        }
+        
+        const result = {
+            definition: definition,
+            example: example ? `Example: ${blankTargetWord(item.word, example)}` : 'No example sentence available.'
+        };
+        localStorage.setItem(cacheKey, JSON.stringify(result));
+        return result;
+    } catch (e) {
+        return {
+            definition: `(${getPosFull(item.pos)}) Definition not loaded. Connect to the internet to fetch details.`,
+            example: 'No example sentence available.'
+        };
+    }
+}
+
 // Handle translation toggle click
 async function handleTranslationToggle(e) {
     if (e) e.stopPropagation();
     if (activeVocabulary.length === 0) return;
     
     const currentItem = activeVocabulary[currentIndex];
-    const details = await fetchCardDetails(currentItem.word, currentItem.pos);
+    
+    // Display loading while fetching definition if needed
+    const details = await getOrFetchDetails(currentItem);
     
     if (translationLanguage === 'en') {
         translationLanguage = 'id';
@@ -280,7 +238,13 @@ async function handleTranslationToggle(e) {
 
 // Load and show details on back side
 async function loadDetails(item) {
-    const details = await fetchCardDetails(item.word, item.pos);
+    // Show loading placeholders initially if not pre-compiled
+    if (!item.definition || item.definition.includes("Definition lookup failed") || item.definition.includes("Definition not found")) {
+        backDefinition.textContent = "Loading definition...";
+        backExample.textContent = "Loading example...";
+    }
+    
+    const details = await getOrFetchDetails(item);
     
     // Check if we are still on the same word before updating DOM (prevents race condition)
     const currentItem = activeVocabulary[currentIndex];
@@ -297,6 +261,50 @@ async function loadDetails(item) {
         }
         backExample.textContent = details.example;
     }
+}
+
+// Update card elements with current data
+function updateCardDisplay() {
+    if (activeVocabulary.length === 0) {
+        frontWord.textContent = "No words";
+        frontLevel.textContent = "-";
+        cardCounter.textContent = "0 / 0";
+        return;
+    }
+
+    const currentItem = activeVocabulary[currentIndex];
+    
+    // Front card update
+    frontWord.textContent = currentItem.word;
+    frontLevel.textContent = currentItem.level;
+
+    // Back card update
+    backLevel.textContent = currentItem.level;
+    backPos.textContent = `(${getPosFull(currentItem.pos)})`;
+
+    cardCounter.textContent = `${currentIndex + 1} / ${activeVocabulary.length}`;
+
+    // If already flipped, load the details immediately
+    if (isFlipped) {
+        loadDetails(currentItem);
+    }
+}
+
+// Handle refresh click (clears cache for current word and re-fetches details)
+async function handleRefresh(e) {
+    if (e) e.stopPropagation();
+    if (activeVocabulary.length === 0) return;
+    
+    const currentItem = activeVocabulary[currentIndex];
+    const wordKey = currentItem.word.toLowerCase();
+    const posKey = currentItem.pos.toLowerCase();
+    
+    // Clear LocalStorage caches for this word
+    localStorage.removeItem(`vocab_cache_${wordKey}_${posKey}`);
+    localStorage.removeItem(`vocab_trans_${wordKey}_${posKey}`);
+    
+    // Reload definitions/translation in UI
+    loadDetails(currentItem);
 }
 
 // Navigation functions
@@ -351,6 +359,10 @@ function setupEventListeners() {
     // Translation toggle
     translateBtn.addEventListener('click', handleTranslationToggle);
 
+    // Refresh clicks
+    refreshFrontBtn.addEventListener('click', handleRefresh);
+    refreshBackBtn.addEventListener('click', handleRefresh);
+
     // Keyboard navigation
     document.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowRight') {
@@ -358,10 +370,12 @@ function setupEventListeners() {
         } else if (e.key === 'ArrowLeft') {
             prevCard();
         } else if (e.key === ' ' || e.key === 'Enter') {
-            // Only flip if focused element isn't a level-filter button
+            // Only flip if focused element isn't a level-filter button or actions
             if (!document.activeElement.classList.contains('filter-btn') && 
                 !document.activeElement.classList.contains('nav-btn') &&
-                document.activeElement !== translateBtn) {
+                document.activeElement !== translateBtn &&
+                document.activeElement !== refreshFrontBtn &&
+                document.activeElement !== refreshBackBtn) {
                 e.preventDefault(); // Prevents page scrolling on spacebar press
                 toggleFlip();
             }

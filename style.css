@@ -209,6 +209,34 @@ body {
     color: #ffffff;
 }
 
+.card-meta-actions {
+    display: flex;
+    gap: 0.35rem;
+    align-items: center;
+}
+
+.refresh-btn {
+    background: none;
+    border: 1px solid var(--border-color);
+    color: var(--text-color);
+    padding: 0.15rem 0.4rem;
+    font-size: 0.75rem;
+    font-weight: bold;
+    cursor: pointer;
+    line-height: 1;
+    font-family: var(--font-family);
+    transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.refresh-btn:hover {
+    background-color: #000000;
+    color: #ffffff;
+}
+
+.refresh-btn:active {
+    transform: rotate(180deg);
+}
+
 /* Card Core Word (Front) */
 .card-word-wrapper {
     flex: 1;
