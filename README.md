@@ -1,5 +1,7 @@
 # CEFR English Flashcards
 
+Live Demo: https://zakilearn.github.io/simple-cerf-flashcard/
+
 A simple and interactive English vocabulary flashcard application designed to make learning more engaging through a flip-card experience. This project helps learners memorize English words categorized by the CEFR (Common European Framework of Reference for Languages) levels, ranging from A1 (Beginner) to C2 (Proficient).
 
 ## Features
@@ -22,14 +24,14 @@ A simple and interactive English vocabulary flashcard application designed to ma
 * **Contextual Examples with Word Blanking**
   * Displays example sentences to show usage. The target word in the sentence is automatically masked to challenge the learner and check comprehension.
 
-* **On-Demand API Integration**
-  * Fetches definitions and usage examples dynamically from the Free Dictionary API and handles translations via the Google Translate client API.
+* **Hybrid Offline Database and Dynamic Caching**
+  * Uses a pre-compiled static database containing definitions and example sentences for offline study. Falls back to dynamic dictionary API fetch and LocalStorage caching for missing words.
 
-* **LocalStorage Caching**
-  * Stores fetched definitions and translations locally in the browser to reduce network requests, accelerate load speeds, and enable offline viewing for previously loaded cards.
+* **Refresh Feature**
+  * Includes a circular refresh button on both card faces to clear local caches and re-fetch definitions or translations in case of network issues.
 
 * **Lightweight and Minimalist UI**
-  * Clean layout focused entirely on learning without distractions, optimized for both desktop and mobile screens.
+  * Clean, distraction-free black-and-white layout, optimized for both desktop and mobile screens.
 
 ## Project Goals
 
@@ -47,8 +49,8 @@ This project provides a lightweight and intuitive vocabulary learning tool that 
 ## How to Run the Project
 
 1. Clone or download this repository.
-2. Open the `index.html` file in any modern web browser.
-3. Ensure you have an active internet connection on the first run to allow the application to query dictionary definitions and translations. Subsequent loads of the same words will retrieve data from the local cache.
+2. Open the `index.html` file directly in any modern web browser (works offline and locally via the file protocol).
+3. If you want to rebuild the static database or fix dictionary entries, you can run the python scripts in the `scripts` directory.
 
 ## Keyboard Shortcuts
 
